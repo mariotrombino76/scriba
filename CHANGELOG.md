@@ -22,6 +22,12 @@ flagged here in the **Changed** section, marked **breaking**.
   protected blocks or comment-only access could store content nested too deeply to be checked:
   it was dropped from both compared documents, so the update was kept.
 
+### Fixed
+
+- **ui:** closing the file picker of an upload button without choosing a file (for media,
+  images, import) no longer closes the whole dialog: the `cancel` event of a file input bubbles,
+  and the dialog took it for its own Escape. Seen with Firefox 159 (Playwright 1.65).
+
 ### Changed
 
 - **Documentation:** now in English and Italian. English is the main language (`README.md`,

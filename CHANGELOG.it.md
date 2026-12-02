@@ -24,6 +24,12 @@ incompatibile è comunque segnalata qui nella sezione **Modificato**, con l'indi
   blocchi protetti o poteva solo commentare riusciva a salvare contenuto troppo annidato per
   essere controllato: spariva da entrambi i documenti confrontati, e l'aggiornamento restava.
 
+### Corretto
+
+- **ui:** chiudere il selettore file di un pulsante di caricamento senza scegliere un file (per
+  media, immagini, importazione) non chiude più tutto il dialog: l'evento `cancel` di un input file
+  risale, e il dialog lo scambiava per il proprio Esc. Visto con Firefox 159 (Playwright 1.65).
+
 ### Modificato
 
 - **Documentazione:** ora in inglese e in italiano. L'inglese è la lingua principale (`README.md`,

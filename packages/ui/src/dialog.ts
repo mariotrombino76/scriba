@@ -49,6 +49,8 @@ export function openDialog(
     },
   }
   dialog.addEventListener('cancel', (e) => {
+    // a file input fires a bubbling `cancel` when its picker is dismissed: not ours
+    if (e.target !== dialog) return
     e.preventDefault()
     handle.close()
   })
