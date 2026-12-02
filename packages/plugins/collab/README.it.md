@@ -65,7 +65,7 @@ el.after(collabStatusElement(document, shared.provider, t))
 - `collabCursors(options)`, `cursorsKey`: cursori e selezioni degli altri utenti.
 - `collabCommentStore(provider)`: store dei commenti via server (vedi
   [`@scriba-editor/plugin-comments`](../comments/README.it.md)); offline le operazioni sono rifiutate.
-- Utilità di basso livello: `toY`, `nodeFromY`, `docFromY`, `updateFragment`, `writeDoc`,
+- Utilità di basso livello: `toY`, `nodeFromY`, `docFromY` (`limits` facoltativo), `updateFragment`, `writeDoc`,
   `diffStart`, `diffEnd`, `toRelative`, `fromRelative`.
 
 ## Comportamento
@@ -83,7 +83,9 @@ el.after(collabStatusElement(document, shared.provider, t))
 ## Sicurezza
 
 - **Gli aggiornamenti degli altri utenti sono input non fidato.** Il documento remoto è ricostruito
-  attraverso lo schema (`docFromY`): nodi e attributi non validi vengono scartati.
+  attraverso lo schema (`docFromY`): nodi e attributi non validi vengono scartati. La lettura ha
+  dei limiti (`limits`: `maxDepth` 256, `maxNodes` 200 000 di default); oltre, `docFromY` lancia
+  `YLimitError` e `yBinding` continua a mostrare il documento attuale.
 - **Il server deve autenticare** ogni connessione e controllare i permessi per documento
   (lettura, scrittura, commento): `canWrite` e `canComment` li decide lui. Il token viaggia come
   primo messaggio, mai nell'URL. Il server applica anche i limiti di dimensione e frequenza. Vedi

@@ -46,7 +46,8 @@ shared.destroy()
 - Other people's **cursors** show the name and color decided by the **server** (nobody can
   present themselves with someone else's name).
 - Incoming updates are **untrusted input**: after they are applied, the document is validated
-  against the schema.
+  against the schema. Reading it back is bounded (nesting depth 256, 200 000 nodes, like the HTML
+  parser; `yBinding({ limits })` changes them): a shared document over the limits is not shown.
 - Undo/redo only affect **your** changes.
 - Shared comments: `collabCommentStore(shared.provider)` instead of the in-memory store (authors
   assigned by the server).
@@ -96,7 +97,8 @@ To attach it to an HTTP server you already have, use `attachCollabServer(wss, op
 - **Protected blocks** (`@scriba-editor/plugin-permissions`): with `canEditBlock(id)` changes to
   blocks that are not allowed are reverted.
 - **Limits**: size of messages and of the document, rate, connections per document, time to
-  authenticate.
+  authenticate. Updates from users with protected blocks or comment-only access are also undone,
+  and the connection closed, when they nest too deeply or add too many nodes to be checked.
 - **Identity**: cursor names and colors and comment authors come from authentication.
 
 ## Try it

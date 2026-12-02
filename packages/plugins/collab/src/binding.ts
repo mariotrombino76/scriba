@@ -2,7 +2,7 @@ import type * as Y from 'yjs'
 import { ADD_TO_HISTORY, Plugin, PluginKey, type Node, type Transaction } from '@scriba-editor/core'
 import type { EditorView, PluginView, ViewPluginProps } from '@scriba-editor/view'
 import { diffEnd, diffStart } from './diff.js'
-import { docFromY, updateFragment, writeDoc } from './mapping.js'
+import { YLimitError, docFromY, updateFragment, writeDoc, type YReadLimits } from './mapping.js'
 
 export interface YBindingOptions {
   ydoc: Y.Doc
@@ -14,6 +14,12 @@ export interface YBindingOptions {
    * editor's own content is shared only if the server's document is empty.
    */
   synced?: Promise<unknown>
+  /**
+   * Limits on the shared document read back from Yjs (untrusted, §5.10).
+   * A remote state over them is not shown: the editor keeps its current
+   * document until a later update brings the shared one back within them.
+   */
+  limits?: YReadLimits
 }
 
 /** Meta on transactions that come from other users (not undoable here, not sent back). */
@@ -57,14 +63,20 @@ export function remoteTransaction(view: EditorView, next: Node): Transaction | n
 
 function bindingView(
   view: EditorView,
-  { ydoc, field = 'scriba', synced }: YBindingOptions,
+  { ydoc, field = 'scriba', synced, limits }: YBindingOptions,
 ): PluginView {
   const fragment = ydoc.getXmlFragment(field)
   const origin = { binding: true } // our own Yjs transactions
   let applying = false
 
   const applyRemote = () => {
-    const next = docFromY(view.state.schema, fragment)
+    let next: Node
+    try {
+      next = docFromY(view.state.schema, fragment, limits)
+    } catch (error) {
+      if (error instanceof YLimitError) return // hostile or oversized content: not shown
+      throw error
+    }
     const tr = remoteTransaction(view, next)
     if (!tr) return
     applying = true

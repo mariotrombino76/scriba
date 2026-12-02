@@ -12,6 +12,18 @@ incompatibile è comunque segnalata qui nella sezione **Modificato**, con l'indi
 
 ## Non rilasciato
 
+### Sicurezza
+
+- **collab:** il contenuto letto da Yjs (`docFromY`, `nodeFromY`) ha dei limiti come il parser
+  HTML: profondità di annidamento 256 e 200 000 nodi di default (opzione `limits`,
+  `YLimitError`). Prima un aggiornamento remoto annidato abbastanza poteva esaurire lo stack, e la
+  parte che falliva veniva scartata in silenzio. `yBinding({ limits })` non mostra un documento
+  condiviso oltre i limiti.
+- **collab-server:** `applyGuardedUpdate` e `applyAnnotationUpdate` annullano un aggiornamento
+  oltre i limiti e lanciano `YLimitError` (il server chiude la connessione). Prima chi aveva
+  blocchi protetti o poteva solo commentare riusciva a salvare contenuto troppo annidato per
+  essere controllato: spariva da entrambi i documenti confrontati, e l'aggiornamento restava.
+
 ### Modificato
 
 - **Documentazione:** ora in inglese e in italiano. L'inglese è la lingua principale (`README.md`,

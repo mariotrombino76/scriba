@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 import type { Node, NodeJSON, Schema } from '@scriba-editor/core'
-import { docFromY } from '@scriba-editor/plugin-collab'
+import { docFromY, type YReadLimits } from '@scriba-editor/plugin-collab'
 import { checkBlockEdits, type BlockRules } from '@scriba-editor/plugin-permissions'
 
 /**
@@ -11,6 +11,9 @@ import { checkBlockEdits, type BlockRules } from '@scriba-editor/plugin-permissi
  * everyone, the sender included, and all copies converge again. A plain
  * refusal would not: the sender already applied its change locally.
  *
+ * Content over the read `limits` (§5.10) is undone too, and `YLimitError`
+ * is thrown: such content could not be checked, so it is never kept.
+ *
  * Returns the ids of the protected blocks the update touched (empty: kept).
  */
 export function applyGuardedUpdate(
@@ -20,18 +23,43 @@ export function applyGuardedUpdate(
   schema: Schema,
   rules: BlockRules,
   field = 'scriba',
+  limits?: YReadLimits,
 ): string[] {
   const fragment = ydoc.getXmlFragment(field)
-  const before = docFromY(schema, fragment)
-  const undo = new Y.UndoManager(fragment, {
-    trackedOrigins: new Set([origin]),
-    captureTimeout: 0,
+  const before = docFromY(schema, fragment, limits)
+  return undoUnless(ydoc, fragment, update, origin, () => {
+    const touched = checkBlockEdits(before, docFromY(schema, fragment, limits), rules)
+    return { keep: touched.length === 0, result: touched }
   })
+}
+
+/**
+ * Applies `update`, then undoes it unless `check` says to keep it. When
+ * `check` throws (e.g. `YLimitError`), the update is undone and the error
+ * rethrown: nothing unchecked stays in the shared document.
+ */
+function undoUnless<T>(
+  ydoc: Y.Doc,
+  fragment: Y.XmlFragment,
+  update: Uint8Array,
+  origin: object,
+  check: () => { keep: boolean; result: T },
+): T {
+  const undo = new Y.UndoManager(fragment, { trackedOrigins: new Set([origin]), captureTimeout: 0 })
+  const undoAll = () => {
+    while (undo.undoStack.length) undo.undo()
+  }
   try {
     Y.applyUpdate(ydoc, update, origin)
-    const touched = checkBlockEdits(before, docFromY(schema, fragment), rules)
-    if (touched.length) while (undo.undoStack.length) undo.undo()
-    return touched
+    let outcome: { keep: boolean; result: T }
+    try {
+      outcome = check()
+    } catch (error) {
+      undoAll()
+      throw error
+    }
+    if (!outcome.keep) undoAll()
+    return outcome.result
   } finally {
     undo.destroy()
   }
@@ -63,7 +91,7 @@ function withoutAnnotations(doc: Node, schema: Schema): string {
 /**
  * Applies an update from a commenter (read-only, may comment): kept only if
  * it changed nothing but annotation marks (e.g. comment anchors), otherwise
- * undone for everyone like `applyGuardedUpdate`. Returns true when kept.
+ * undone for everyone like `applyGuardedUpdate` (limits included). Returns true when kept.
  */
 export function applyAnnotationUpdate(
   ydoc: Y.Doc,
@@ -71,16 +99,12 @@ export function applyAnnotationUpdate(
   origin: object,
   schema: Schema,
   field = 'scriba',
+  limits?: YReadLimits,
 ): boolean {
   const fragment = ydoc.getXmlFragment(field)
-  const before = withoutAnnotations(docFromY(schema, fragment), schema)
-  const undo = new Y.UndoManager(fragment, { trackedOrigins: new Set([origin]), captureTimeout: 0 })
-  try {
-    Y.applyUpdate(ydoc, update, origin)
-    if (withoutAnnotations(docFromY(schema, fragment), schema) === before) return true
-    while (undo.undoStack.length) undo.undo()
-    return false
-  } finally {
-    undo.destroy()
-  }
+  const before = withoutAnnotations(docFromY(schema, fragment, limits), schema)
+  return undoUnless(ydoc, fragment, update, origin, () => {
+    const kept = withoutAnnotations(docFromY(schema, fragment, limits), schema) === before
+    return { keep: kept, result: kept }
+  })
 }

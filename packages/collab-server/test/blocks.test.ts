@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { Schema, basicSchemaSpec, parseHTML, serializeHTML, type Node } from '@scriba-editor/core'
-import { docFromY, updateFragment, writeDoc } from '@scriba-editor/plugin-collab'
+import { YLimitError, docFromY, updateFragment, writeDoc } from '@scriba-editor/plugin-collab'
 import { withBlockIds } from '@scriba-editor/plugin-permissions'
 import { applyAnnotationUpdate, applyGuardedUpdate } from '../src/index.js'
 
@@ -120,5 +120,65 @@ describe('commenters on the collaboration server', () => {
     expect(send(next)).toBe(false)
     expect(json(server)).toBe(JSON.stringify(doc0.toJSON()))
     expect(json(client)).toBe(JSON.stringify(doc0.toJSON()))
+  })
+})
+
+describe('limits on restricted users’ updates (§5.8, §5.10)', () => {
+  const nested = new Schema({
+    nodes: withBlockIds({
+      ...basicSchemaSpec.nodes,
+      box: {
+        content: 'block+',
+        group: 'block',
+        parseHTML: [{ tag: 'section' }],
+        toHTML: () => ['section', 0],
+      },
+    }),
+    marks: basicSchemaSpec.marks,
+  })
+
+  function start(): Y.Doc {
+    const server = new Y.Doc()
+    const doc = nested.node('doc', null, [nested.node('paragraph', null, [nested.text('ciao')])])
+    writeDoc(server.getXmlFragment('scriba'), doc)
+    return server
+  }
+
+  /** An update appending `depth` nested boxes (straight into Yjs, as a hostile client could). */
+  function deepUpdate(server: Y.Doc, depth: number): Uint8Array {
+    const client = new Y.Doc()
+    Y.applyUpdate(client, Y.encodeStateAsUpdate(server))
+    const sv = Y.encodeStateVector(client)
+    // top-down, each box attached first (as remote updates arrive)
+    client.transact(() => {
+      let parent: Y.XmlFragment | Y.XmlElement = client.getXmlFragment('scriba')
+      for (let i = 0; i < depth; i++) {
+        const box = new Y.XmlElement('box')
+        parent.insert(parent.length, [box])
+        parent = box
+      }
+      parent.insert(0, [new Y.XmlElement('paragraph')])
+    })
+    return Y.encodeStateAsUpdate(client, sv)
+  }
+
+  it('keeps an editor’s update nested within the limits', () => {
+    const server = start()
+    expect(applyGuardedUpdate(server, deepUpdate(server, 3), {}, nested, rules)).toEqual([])
+    expect(server.getXmlFragment('scriba').length).toBe(2)
+  })
+
+  it('undoes an editor’s update nested too deeply and refuses it', () => {
+    const server = start()
+    const update = deepUpdate(server, 1000)
+    expect(() => applyGuardedUpdate(server, update, {}, nested, rules)).toThrow(YLimitError)
+    expect(server.getXmlFragment('scriba').length).toBe(1)
+  })
+
+  it('undoes a commenter’s update nested too deeply (not hidden by being dropped)', () => {
+    const server = start()
+    const update = deepUpdate(server, 1000)
+    expect(() => applyAnnotationUpdate(server, update, {}, nested)).toThrow(YLimitError)
+    expect(server.getXmlFragment('scriba').length).toBe(1)
   })
 })

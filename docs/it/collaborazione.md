@@ -46,7 +46,9 @@ shared.destroy()
 - I **cursori** degli altri mostrano nome e colore che decide il **server** (nessuno può
   presentarsi con il nome di un altro).
 - Gli aggiornamenti in arrivo sono **input non fidato**: dopo l'applicazione il documento viene
-  validato contro lo schema.
+  validato contro lo schema. La lettura ha dei limiti (profondità di annidamento 256, 200 000
+  nodi, come il parser HTML; si cambiano con `yBinding({ limits })`): un documento condiviso oltre
+  i limiti non viene mostrato.
 - Annulla/ripeti riguardano solo le **tue** modifiche.
 - Commenti condivisi: `collabCommentStore(shared.provider)` al posto dello store in memoria
   (autori assegnati dal server).
@@ -96,7 +98,9 @@ Per agganciarlo a un tuo server HTTP esistente usa `attachCollabServer(wss, opzi
 - **Blocchi protetti** (`@scriba-editor/plugin-permissions`): con `canEditBlock(id)` le modifiche ai
   blocchi non consentiti vengono annullate.
 - **Limiti**: dimensione dei messaggi e del documento, frequenza, connessioni per documento,
-  tempo per autenticarsi.
+  tempo per autenticarsi. Gli aggiornamenti di chi ha blocchi protetti o può solo commentare
+  vengono anche annullati, e la connessione chiusa, se sono annidati troppo o aggiungono troppi
+  nodi per essere controllati.
 - **Identità**: nomi e colori dei cursori, autori dei commenti vengono dall'autenticazione.
 
 ## Provarla

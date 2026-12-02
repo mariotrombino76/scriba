@@ -17,6 +17,38 @@ import { Fragment, type Mark, type Node, type Schema } from '@scriba-editor/core
 /** Longest attribute value accepted from Yjs (a JSON string). */
 const MAX_ATTR_LENGTH = 100_000
 
+/** Limits on content read back from Yjs (untrusted, §5.10). */
+export interface YReadLimits {
+  /** Deepest nesting of elements (default 256, like the HTML parser). */
+  maxDepth?: number
+  /** Most nodes, inline ones included (default 200 000, like the HTML parser). */
+  maxNodes?: number
+}
+
+/**
+ * Thrown when content read from Yjs exceeds the limits. The whole read is
+ * refused: dropping only the excess would hide it from checks that compare
+ * documents (protected blocks, commenters) while it stays in the shared state.
+ */
+export class YLimitError extends RangeError {
+  override name = 'YLimitError'
+}
+
+/** Node budget of one read (a document or a node). */
+interface ReadRun {
+  readonly maxDepth: number
+  readonly maxNodes: number
+  nodes: number
+}
+
+function readRun(limits: YReadLimits = {}): ReadRun {
+  return { maxDepth: limits.maxDepth ?? 256, maxNodes: limits.maxNodes ?? 200_000, nodes: 0 }
+}
+
+function countNode(run: ReadRun): void {
+  if (++run.nodes > run.maxNodes) throw new YLimitError('Yjs content has too many nodes')
+}
+
 interface Embed {
   type: string
   attrs?: Record<string, unknown>
@@ -86,9 +118,15 @@ function readMarks(schema: Schema, attributes: Record<string, unknown> | undefin
   return marks
 }
 
-function inlineFromY(schema: Schema, parentType: Node['type'], text: Y.XmlText): Node[] {
+function inlineFromY(
+  schema: Schema,
+  parentType: Node['type'],
+  text: Y.XmlText,
+  run: ReadRun,
+): Node[] {
   const out: Node[] = []
   for (const op of text.toDelta() as { insert: unknown; attributes?: Record<string, unknown> }[]) {
+    countNode(run)
     const marks = readMarks(schema, op.attributes).filter((m) => parentType.allowsMarkType(m.type))
     if (typeof op.insert === 'string') {
       if (op.insert) out.push(schema.text(op.insert, marks))
@@ -106,39 +144,64 @@ function inlineFromY(schema: Schema, parentType: Node['type'], text: Y.XmlText):
   return out
 }
 
-/** A node from Yjs, or null when the schema does not accept it. */
-export function nodeFromY(schema: Schema, el: Y.XmlElement): Node | null {
+/**
+ * A node from Yjs, or null when the schema does not accept it.
+ * Throws `YLimitError` when the content exceeds `limits`.
+ */
+export function nodeFromY(schema: Schema, el: Y.XmlElement, limits?: YReadLimits): Node | null {
+  return readNode(schema, el, readRun(limits), 1)
+}
+
+function readNode(schema: Schema, el: Y.XmlElement, run: ReadRun, depth: number): Node | null {
+  if (depth > run.maxDepth) throw new YLimitError('Yjs content is nested too deeply')
+  countNode(run)
   const type = schema.nodes[el.nodeName]
   if (!type || type.isText || type === schema.topNodeType) return null
+  const content = type.isTextblock
+    ? textblockContent(schema, type, el, run)
+    : readChildren(schema, el, run, depth + 1)
   try {
-    let content: Node[]
-    if (type.isTextblock) {
-      const text = el.toArray().find((c): c is Y.XmlText => c instanceof Y.XmlText)
-      content = text ? inlineFromY(schema, type, text) : []
-    } else {
-      content = el
-        .toArray()
-        .filter((c): c is Y.XmlElement => c instanceof Y.XmlElement)
-        .map((c) => nodeFromY(schema, c))
-        .filter((n): n is Node => !!n)
-    }
     const attrs = readAttrs(el)
     const fragment = Fragment.fromArray(content)
     if (type.validContent(fragment)) return type.create(attrs, fragment)
     // invalid structure (e.g. a row without cells): repair if the schema can, else drop
     return type.createAndFill(attrs, fragment)
   } catch {
-    return null
+    return null // invalid attributes or content: dropped
   }
 }
 
-/** The whole document from Yjs (always a valid document). */
-export function docFromY(schema: Schema, fragment: Y.XmlFragment): Node {
-  const blocks = fragment
-    .toArray()
-    .filter((c): c is Y.XmlElement => c instanceof Y.XmlElement)
-    .map((c) => nodeFromY(schema, c))
-    .filter((n): n is Node => !!n)
+function textblockContent(
+  schema: Schema,
+  type: Node['type'],
+  el: Y.XmlElement,
+  run: ReadRun,
+): Node[] {
+  const text = el.toArray().find((c): c is Y.XmlText => c instanceof Y.XmlText)
+  return text ? inlineFromY(schema, type, text, run) : []
+}
+
+function readChildren(
+  schema: Schema,
+  parent: Y.XmlFragment | Y.XmlElement,
+  run: ReadRun,
+  depth: number,
+): Node[] {
+  const out: Node[] = []
+  for (const child of parent.toArray()) {
+    if (!(child instanceof Y.XmlElement)) continue
+    const node = readNode(schema, child, run, depth)
+    if (node) out.push(node)
+  }
+  return out
+}
+
+/**
+ * The whole document from Yjs (always a valid document).
+ * Throws `YLimitError` when the content exceeds `limits`.
+ */
+export function docFromY(schema: Schema, fragment: Y.XmlFragment, limits?: YReadLimits): Node {
+  const blocks = readChildren(schema, fragment, readRun(limits), 1)
   const top = schema.topNodeType
   const content = Fragment.fromArray(blocks)
   return (

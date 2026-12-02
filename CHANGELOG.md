@@ -11,6 +11,17 @@ flagged here in the **Changed** section, marked **breaking**.
 
 ## Unreleased
 
+### Security
+
+- **collab:** content read back from Yjs (`docFromY`, `nodeFromY`) is bounded like the HTML
+  parser: nesting depth 256 and 200 000 nodes by default (`limits` option, `YLimitError`).
+  Before, a remote update nested deeply enough could exhaust the stack, and the part that failed
+  was silently dropped. `yBinding({ limits })` does not show a shared document over the limits.
+- **collab-server:** `applyGuardedUpdate` and `applyAnnotationUpdate` undo an update over the
+  limits and throw `YLimitError` (the server closes the connection). Before, a user with
+  protected blocks or comment-only access could store content nested too deeply to be checked:
+  it was dropped from both compared documents, so the update was kept.
+
 ### Changed
 
 - **Documentation:** now in English and Italian. English is the main language (`README.md`,

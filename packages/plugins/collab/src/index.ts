@@ -11,7 +11,8 @@ export {
   REMOTE_META,
   type YBindingOptions,
 } from './binding.js'
-export { toY, nodeFromY, docFromY, updateFragment, writeDoc } from './mapping.js'
+export { toY, nodeFromY, docFromY, updateFragment, writeDoc, YLimitError } from './mapping.js'
+export type { YReadLimits } from './mapping.js'
 export { diffStart, diffEnd } from './diff.js'
 export {
   collabCursors,
