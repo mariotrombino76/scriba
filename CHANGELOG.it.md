@@ -12,6 +12,8 @@ incompatibile è comunque segnalata qui nella sezione **Modificato**, con l'indi
 
 ## Non rilasciato
 
+## 0.1.2 — 2026-12-02
+
 ### Sicurezza
 
 - **collab:** il contenuto letto da Yjs (`docFromY`, `nodeFromY`) ha dei limiti come il parser
@@ -32,6 +34,8 @@ incompatibile è comunque segnalata qui nella sezione **Modificato**, con l'indi
 
 ### Modificato
 
+- **Dipendenze:** `ws` 8.23.0 e `lib0` 0.2.120 (`collab-server`, `plugin-collab`), `katex`
+  0.19.1 (`plugin-math`, `sanitize-server`), `docx` 9.15.4 (`plugin-file`).
 - **Documentazione:** ora in inglese e in italiano. L'inglese è la lingua principale (`README.md`,
   `docs/`, i README di ogni pacchetto, `SECURITY.md`, `CHANGELOG.md`); l'italiano sta accanto
   (`*.it.md`, `docs/it/`). Ogni file ha in cima il link all'altra lingua.

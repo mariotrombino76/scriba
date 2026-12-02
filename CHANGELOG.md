@@ -11,6 +11,8 @@ flagged here in the **Changed** section, marked **breaking**.
 
 ## Unreleased
 
+## 0.1.2 — 2026-12-02
+
 ### Security
 
 - **collab:** content read back from Yjs (`docFromY`, `nodeFromY`) is bounded like the HTML
@@ -30,6 +32,8 @@ flagged here in the **Changed** section, marked **breaking**.
 
 ### Changed
 
+- **Dependencies:** `ws` 8.23.0 and `lib0` 0.2.120 (`collab-server`, `plugin-collab`), `katex`
+  0.19.1 (`plugin-math`, `sanitize-server`), `docx` 9.15.4 (`plugin-file`).
 - **Documentation:** now in English and Italian. English is the main language (`README.md`,
   `docs/`, every package README, `SECURITY.md`, `CHANGELOG.md`); the Italian text is next to it
   (`*.it.md`, `docs/it/`). Each file links to the other language at the top.

@@ -1,6 +1,6 @@
 {
   "name": "@scriba-editor/sanitize-server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Server-side (Node) HTML sanitization with the same schema as the Scriba editor.",
   "type": "module",
   "sideEffects": false,
