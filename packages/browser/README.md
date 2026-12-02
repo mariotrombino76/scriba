@@ -9,13 +9,13 @@ Scriba in any web page, with no framework and no build step: one stylesheet and 
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.1/dist/scriba.css"
+  href="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.2/dist/scriba.css"
   integrity="sha384-bCFNutcDIpxCiQSC0BSWyqdqJn83GqK1gCHnWU2On4iJI3DFadguiLg7XWQt8Tka"
   crossorigin="anonymous"
 />
 <script
-  src="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.1/dist/scriba.iife.js"
-  integrity="sha384-sT+cCdJ0Ks8h+R2Lldj9ZjIc4bSobhUeVXZ2FE5tFiEaWAe/W8FVWh2YXcktaDid"
+  src="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.2/dist/scriba.iife.js"
+  integrity="sha384-B6RWO2X+WLkSR6wGeaxU77Z+PnSW0DuAkeINZpWWm42OT4vJcFNblhWxsHHaQqVv"
   crossorigin="anonymous"
 ></script>
 
@@ -41,7 +41,7 @@ serve like any other JavaScript (name and path are up to you). `scriba.iife.js` 
 
 Always put an **exact version** in the URL and keep `integrity` (SRI) and
 `crossorigin="anonymous"` on the tags: this way the browser rejects a file that differs from the
-expected one. The hashes above are valid only for 0.1.1; for another version, compute them from
+expected one. The hashes above are valid only for 0.1.2; for another version, compute them from
 the downloaded file:
 
 ```bash

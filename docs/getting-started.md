@@ -18,13 +18,13 @@ In every case, include the theme (`@scriba-editor/themes/scriba.css`, or `scriba
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.1/dist/scriba.css"
+  href="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.2/dist/scriba.css"
   integrity="sha384-bCFNutcDIpxCiQSC0BSWyqdqJn83GqK1gCHnWU2On4iJI3DFadguiLg7XWQt8Tka"
   crossorigin="anonymous"
 />
 <script
-  src="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.1/dist/scriba.iife.js"
-  integrity="sha384-sT+cCdJ0Ks8h+R2Lldj9ZjIc4bSobhUeVXZ2FE5tFiEaWAe/W8FVWh2YXcktaDid"
+  src="https://cdn.jsdelivr.net/npm/@scriba-editor/browser@0.1.2/dist/scriba.iife.js"
+  integrity="sha384-B6RWO2X+WLkSR6wGeaxU77Z+PnSW0DuAkeINZpWWm42OT4vJcFNblhWxsHHaQqVv"
   crossorigin="anonymous"
 ></script>
 
